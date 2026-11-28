@@ -28,7 +28,11 @@ int send_command(uint8_t);
 int main(void) {
     uint8_t joy;
     uint8_t cmd = 's';
-    int x = 11, y = 2;
+    uint8_t cmdx;
+    uint8_t key;
+    uint8_t velocidad = 100;
+    uint8_t modo = 'j';
+    int x = 9, y = 2;
     const char config[2] = {6, 0};
 
     init_charset();
@@ -42,43 +46,80 @@ int main(void) {
         cbm_k_open();
         while (*RODBS != *RODBE)
             ;
+        while (1) {
+            key = 255;
+            if (kbhit()) {
+                key = cgetc();
+                if (key == 95 || key == 3)
+                    break;
+                else if (key == 'j') {
+                    modo = 'j';
+                    hires_puts(37, y, "J", 0xD0, 1);
+                    continue;
+                } else if (key == 'k') {
+                    modo = 'k';
+                    hires_puts(37, y, "K", 0xD0, 1);
+                    continue;
+                }
+            }
 
-        while (!kbhit()) {
-            joy = joy_read(JOY_2);
-            if (JOY_UP(joy)) {
+            if (modo == 'j') {
+                joy = joy_read(JOY_2);
+                if (JOY_UP(joy))
+                    cmdx = 'f';
+                else if (JOY_DOWN(joy))
+                    cmdx = 'b';
+                else if (JOY_LEFT(joy))
+                    cmdx = 'l';
+                else if (JOY_RIGHT(joy))
+                    cmdx = 'r';
+                else
+                    cmdx = 's';
+            } else {
+                if (key == 'w')
+                    cmdx = 'f';
+                else if (key == 's')
+                    cmdx = 'b';
+                else if (key == 'a')
+                    cmdx = 'l';
+                else if (key == 'd')
+                    cmdx = 'r';
+                else if (key == ' ')
+                    cmdx = 's';
+            }
+
+            if (cmdx == 'f') {
                 if (cmd != 'f') {
                     cmd = 'f';
-                    hires_puts(x, y, "AVANZA    ", 0xD0, 1);
+                    hires_puts(x, y, "AVANZA   ", 0xD0, 1);
                     send_command(cmd);
                 }
-            } else if (JOY_DOWN(joy)) {
+            } else if (cmdx == 'b') {
                 if (cmd != 'b') {
                     cmd = 'b';
-                    hires_puts(x, y, "RETROCEDE ", 0xD0, 1);
+                    hires_puts(x, y, "RETROCEDE", 0xD0, 1);
                     send_command(cmd);
                 }
-            } else if (JOY_LEFT(joy)) {
+            } else if (cmdx == 'l') {
                 if (cmd != 'l') {
                     cmd = 'l';
-                    hires_puts(x, y, "IZQUIERDA ", 0xD0, 1);
+                    hires_puts(x, y, "IZQUIERDA", 0xD0, 1);
                     send_command(cmd);
                 }
-            } else if (JOY_RIGHT(joy)) {
+            } else if (cmdx == 'r') {
                 if (cmd != 'r') {
                     cmd = 'r';
-                    hires_puts(x, y, "DERECHA   ", 0xD0, 1);
+                    hires_puts(x, y, "DERECHA  ", 0xD0, 1);
                     send_command(cmd);
                 }
             } else {
                 if (cmd != 's') {
                     cmd = 's';
-                    hires_puts(x, y, "DETENIDO  ", 0xD0, 1);
+                    hires_puts(x, y, "DETENIDO ", 0xD0, 1);
                     send_command(cmd);
                 }
             }
         }
-        cgetc();
-
         cbm_k_close(MODEM_LFN);
         set_normal_mode();
     }
@@ -123,7 +164,6 @@ int load_screen() {
         if (cbm_read(1, &ch, 1) == 1)
             if (cbm_read(1, BITMAP_ADDR, 8000) == 8000) {
                 // if (cbm_read(1, SCREEN_ADDR, 1000) == 1000) {
-                hires_puts(11, 2, "DETENIDO  ", 0xD0, 1);
                 cbm_close(1);
                 return 0;
             }
