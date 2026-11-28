@@ -2,6 +2,7 @@
 #define _MI_CONFIG_H
 
 #define NODO_ID "RETRO_SENSORS"
+#define CMD_MOVE_JSON "motors"
 
 #define WIFI_SSID "ssid"
 #define WIFI_PASS "pass"

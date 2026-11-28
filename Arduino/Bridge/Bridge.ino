@@ -93,20 +93,20 @@ void doCmd() {
     return;
   }
 
-  if (line[1] == 0) {
-    switch (line[0]) {
-      case 'F':
-      case 'B':
-      case 'L':
-      case 'R':
-      case 'S':
-        {
-          jsonDoc.clear();
-          jsonDoc["cmd"] = (int)(line[0]);
-          serializeJson(jsonDoc, buffer);
-          mqtt.publish(MQTT_TOPIC_ROBOT_CMD, buffer);
-        }
-    }
+  if (line[3] == 0) {
+    if (line[0] != 'M') return;
+
+    int l = (unsigned char)line[1];
+    int r = (unsigned char)line[2];
+    if (l > 200) l = 200;
+    if (r > 200) r = 200;
+
+    jsonDoc.clear();
+    jsonDoc["cmd"] = CMD_MOVE_JSON;
+    jsonDoc["left"] = l - 100;
+    jsonDoc["right"] = r - 100;
+    serializeJson(jsonDoc, buffer);
+    mqtt.publish(MQTT_TOPIC_ROBOT_CMD, buffer);
     return;
   }
 
