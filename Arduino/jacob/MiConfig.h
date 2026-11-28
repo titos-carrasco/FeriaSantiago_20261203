@@ -8,13 +8,10 @@
 #define MOTOR_PWMB D2
 #define MOTOR_DIRB D4
 
-#define CMD_STOP 'S'
-#define CMD_FORWARD 'F'
-#define CMD_BACKWARD 'B'
-#define CMD_LEFT 'L'
-#define CMD_RIGHT 'R'
+#define CMD_MOVE_JSON "motors"
+#define CMD_INFO_JSON "info"
+#define CMD_MOVE 'M'
 #define CMD_INFO 'I'
-#define CMD_VELOCITY 'V'
 
 #define DEBUG 0
 #if DEBUG == 1

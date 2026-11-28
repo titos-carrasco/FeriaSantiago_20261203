@@ -14,8 +14,7 @@ MQTTClient mqtt;
 
 #include "MiConfig.h"
 int cmd = 0;
-int speed = 255;
-int speed_tmp = 0;
+int speed_l = 255, speed_r = 255;
 
 void setup() {
   // inicia monitor serial
@@ -55,91 +54,40 @@ void loop() {
   }
 
   if (mqtt.connected()) {
-    switch (cmd) {
-      case 0:
-        {
-          break;
-        }
-      case CMD_FORWARD:
-        {
-          debugln("Forward");
-          debug_flush();
-          motor(speed, speed);
-          break;
-        }
-      case CMD_BACKWARD:
-        {
-          debugln("Backward");
-          debug_flush();
-          motor(-speed, -speed);
-          break;
-        }
-      case CMD_LEFT:
-        {
-          debugln("Left");
-          debug_flush();
-          motor(0, speed);
-          break;
-        }
-      case CMD_RIGHT:
-        {
-          debugln("Right");
-          debug_flush();
-          motor(speed, 0);
-          break;
-        }
-      case CMD_VELOCITY:
-        {
-          debugln("Velocity");
-          debug_flush();
-          if (speed_tmp >= 0 && speed_tmp <= 100)
-            speed = map(speed_tmp, 0, 100, 0, 255);
-          break;
-        }
-      case CMD_INFO:
-        {
-          debugln("Info");
-          debug_flush();
-          jsonDoc.clear();
-          jsonDoc["nodo_id"] = NODO_ID;
-          jsonDoc["ip"] = WiFi.localIP().toString();
+    if (cmd == CMD_MOVE) {
+      debug("Move(");
+      debug(speed_l);
+      debug(", ");
+      debug(speed_r);
+      debugln(")");
+      debug_flush();
+      motor(speed_l, speed_r);
+    } else if (cmd == CMD_INFO) {
+      debugln("Info");
+      debug_flush();
+      jsonDoc.clear();
+      jsonDoc["nodo_id"] = NODO_ID;
+      jsonDoc["ip"] = WiFi.localIP().toString();
 
-          time_t now = time(nullptr);
-          struct tm* timeinfo = localtime(&now);
-          char timeBuffer[25];
-          strftime(timeBuffer, sizeof(timeBuffer), "%d/%m/%Y %H:%M:%S", timeinfo);
-          jsonDoc["datetime"] = timeBuffer;
+      time_t now = time(nullptr);
+      struct tm* timeinfo = localtime(&now);
+      char timeBuffer[25];
+      strftime(timeBuffer, sizeof(timeBuffer), "%d/%m/%Y %H:%M:%S", timeinfo);
+      jsonDoc["datetime"] = timeBuffer;
 
-          yield();
+      yield();
 
-          serializeJson(jsonDoc, buffer);
-          debug("Info: ");
-          debug(buffer);
-          debugln();
-          debug_flush();
+      serializeJson(jsonDoc, buffer);
+      debug("Info: ");
+      debug(buffer);
+      debugln();
+      debug_flush();
 
-          mqtt.publish(MQTT_TOPIC_ROBOT_INFO, buffer);
-          break;
-        }
-      case CMD_STOP:
-        {
-          debugln("Stop");
-          debug_flush();
-          motor(0, 0);
-          break;
-        }
-      default:
-        {
-          debugln("Desconocido");
-          debug_flush();
-          motor(0, 0);
-          break;
-        }
+      mqtt.publish(MQTT_TOPIC_ROBOT_INFO, buffer);
     }
     cmd = 0;
     mqtt.loop();
     delay(10);
-
   } else {
     debugln("MQTT no conectado. Reintentando ...");
     debug_flush();
@@ -160,9 +108,27 @@ void messageReceived(String& topic, String& payload) {
   debugln(payload);
   debug_flush();
 
-  cmd = jsonDoc["cmd"];
-  if (cmd == CMD_VELOCITY)
-    speed_tmp = jsonDoc["velocity"];
+  cmd = 0;
+  const char* jcmd = jsonDoc["cmd"];
+  if (jcmd == nullptr) return;
+
+  if (strcmp(jcmd, CMD_MOVE_JSON) == 0) {
+    if (!jsonDoc["left"].is<int>()) return;
+    if (!jsonDoc["right"].is<int>()) return;
+
+    cmd = CMD_MOVE;
+
+    speed_l = constrain(jsonDoc["left"].as<int>(), -100, 100);
+    speed_r = constrain(jsonDoc["right"].as<int>(), -100, 100);
+
+    speed_l = map(speed_l, -100, 100, -255, 255);
+    speed_r = map(speed_r, -100, 100, -255, 255);
+
+    return;
+  }
+
+  if (strcmp(jcmd, CMD_INFO_JSON) == 0)
+    cmd = CMD_INFO;
 }
 
 void motor(int mleft, int mright) {
