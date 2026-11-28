@@ -14,6 +14,7 @@
 #define CMD_LEFT 'L'
 #define CMD_RIGHT 'R'
 #define CMD_INFO 'I'
+#define CMD_VELOCITY 'V'
 
 #define DEBUG 0
 #if DEBUG == 1

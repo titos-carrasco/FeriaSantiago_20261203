@@ -14,6 +14,8 @@ MQTTClient mqtt;
 
 #include "MiConfig.h"
 int cmd = 0;
+int speed = 255;
+int speed_tmp = 0;
 
 void setup() {
   // inicia monitor serial
@@ -62,28 +64,36 @@ void loop() {
         {
           debugln("Forward");
           debug_flush();
-          motor(255, 255);
+          motor(speed, speed);
           break;
         }
       case CMD_BACKWARD:
         {
           debugln("Backward");
           debug_flush();
-          motor(-255, -255);
+          motor(-speed, -speed);
           break;
         }
       case CMD_LEFT:
         {
           debugln("Left");
           debug_flush();
-          motor(0, 255);
+          motor(0, speed);
           break;
         }
       case CMD_RIGHT:
         {
           debugln("Right");
           debug_flush();
-          motor(255, 0);
+          motor(speed, 0);
+          break;
+        }
+      case CMD_VELOCITY:
+        {
+          debugln("Velocity");
+          debug_flush();
+          if (speed_tmp >= 0 && speed_tmp <= 100)
+            speed = map(speed_tmp, 0, 100, 0, 255);
           break;
         }
       case CMD_INFO:
@@ -151,6 +161,8 @@ void messageReceived(String& topic, String& payload) {
   debug_flush();
 
   cmd = jsonDoc["cmd"];
+  if (cmd == CMD_VELOCITY)
+    speed_tmp = jsonDoc["velocity"];
 }
 
 void motor(int mleft, int mright) {
