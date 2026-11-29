@@ -1,9 +1,9 @@
-
 #include <c64.h>
 #include <cbm.h>
 #include <conio.h>
 #include <joystick.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #define BITMAP_ADDR ((uint8_t *)0x4000)
@@ -23,14 +23,15 @@ int load_screen();
 uint8_t petscii_to_screencode(uint8_t c);
 void hires_puts(uint8_t col, uint8_t row, const char *str, uint8_t color,
                 uint8_t inverse);
-int send_command(uint8_t);
+int send_command(char left, char right);
+void show_speed(uint8_t speed);
 
 int main(void) {
     uint8_t joy;
     uint8_t cmd = 's';
     uint8_t cmdx;
     uint8_t key;
-    uint8_t velocidad = 100;
+    uint8_t speed = 100;
     uint8_t modo = 'j';
     int x = 9, y = 2;
     const char config[2] = {6, 0};
@@ -48,6 +49,7 @@ int main(void) {
             ;
         while (1) {
             key = 255;
+            cmdx = 0;
             if (kbhit()) {
                 key = cgetc();
                 if (key == 95 || key == 3)
@@ -59,6 +61,14 @@ int main(void) {
                 } else if (key == 'k') {
                     modo = 'k';
                     hires_puts(37, y, "K", 0xD0, 1);
+                    continue;
+                } else if (key == '0') {
+                    speed = 100;
+                    show_speed(speed);
+                    continue;
+                } else if (key >= '1' && key <= '9') {
+                    speed = (key - '0') * 10;
+                    show_speed(speed);
                     continue;
                 }
             }
@@ -92,31 +102,31 @@ int main(void) {
                 if (cmd != 'f') {
                     cmd = 'f';
                     hires_puts(x, y, "AVANZA   ", 0xD0, 1);
-                    send_command(cmd);
+                    send_command(speed, speed);
                 }
             } else if (cmdx == 'b') {
                 if (cmd != 'b') {
                     cmd = 'b';
                     hires_puts(x, y, "RETROCEDE", 0xD0, 1);
-                    send_command(cmd);
+                    send_command(-speed, -speed);
                 }
             } else if (cmdx == 'l') {
                 if (cmd != 'l') {
                     cmd = 'l';
                     hires_puts(x, y, "IZQUIERDA", 0xD0, 1);
-                    send_command(cmd);
+                    send_command(-speed, speed);
                 }
             } else if (cmdx == 'r') {
                 if (cmd != 'r') {
                     cmd = 'r';
                     hires_puts(x, y, "DERECHA  ", 0xD0, 1);
-                    send_command(cmd);
+                    send_command(speed, -speed);
                 }
-            } else {
+            } else if (cmdx == 's') {
                 if (cmd != 's') {
                     cmd = 's';
                     hires_puts(x, y, "DETENIDO ", 0xD0, 1);
-                    send_command(cmd);
+                    send_command(0, 0);
                 }
             }
         }
@@ -223,12 +233,20 @@ void hires_puts(uint8_t col, uint8_t row, const char *str, uint8_t color,
     }
 }
 
-int send_command(uint8_t cmd) {
+void show_speed(uint8_t speed) {
+    char txt[5];
+    sprintf(txt, "%3.3d", speed);
+    hires_puts(25, 2, txt, 0xD0, 1);
+}
+
+int send_command(char mleft, char mright) {
     if (cbm_k_ckout(MODEM_LFN)) {
         cbm_k_clrch();
         return 1;
     }
-    cbm_k_bsout(cmd);
+    cbm_k_bsout('m');
+    cbm_k_bsout(mleft + 100);
+    cbm_k_bsout(mright + 100);
     cbm_k_bsout(0x0D);
     cbm_k_clrch();
 
