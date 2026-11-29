@@ -81,20 +81,9 @@ void doCmd() {
   line[linePos] = 0;
   linePos = 0;
 
-  if (WiFi.status() != WL_CONNECTED) {
-    Serial.print("-WIFI NO CONECTADA\r");
-    Serial.flush();
-    return;
-  }
-
-  if (!mqtt.connected()) {
-    Serial.print("-MQTT NO CONECTADO\r");
-    Serial.flush();
-    return;
-  }
-
   if (line[3] == 0) {
     if (line[0] != 'M') return;
+    if (!mqtt.connected()) return;
 
     int l = (unsigned char)line[1];
     int r = (unsigned char)line[2];
@@ -111,6 +100,18 @@ void doCmd() {
   }
 
   if (strcmp(line, "STAT") == 0) {
+    if (WiFi.status() != WL_CONNECTED) {
+      Serial.print("-WIFI NO CONECTADA\r");
+      Serial.flush();
+      return;
+    }
+
+    if (!mqtt.connected()) {
+      Serial.print("-MQTT NO CONECTADO\r");
+      Serial.flush();
+      return;
+    }
+
     Serial.print("+READY\r");
     Serial.flush();
     return;
@@ -149,9 +150,6 @@ void doCmd() {
     Serial.flush();
     return;
   }
-
-  Serial.print("-COMANDO INVALIDO\r");
-  Serial.flush();
 }
 
 void messageReceived(String& topic, String& payload) {
