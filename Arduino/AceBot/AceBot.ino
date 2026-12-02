@@ -95,6 +95,7 @@ void loop() {
       } else {
         client.print("ERR\r");
       }
+      client.flush();
     }
     delay(5);
   }
